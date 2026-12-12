@@ -517,6 +517,8 @@ async function ghSync(retry){
     if(r.status===200){const j=await r.json();sha=j.sha;try{remote=JSON.parse(dec(j.content))}catch(e){}}
     else if(r.status===401||r.status===403)throw new Error('auth');
     else if(r.status!==404)throw new Error('net');
+    const rz=+remote.resetAt||0;
+    if(rz>LOCAL.get('pj_reset',0)){LOCAL.set('pj_log',LOCAL.get('pj_log',[]).filter(x=>x&&x.ts>rz));Object.keys(PROF).forEach(k=>{if((PROF[k].ts||0)<=rz)delete PROF[k]});LOCAL.set('pj_prof',PROF);LOCAL.set('pj_pend',[]);LOCAL.set('pj_reset',rz);sessMax={}}
     const key=x=>x.ts+(x.type||'');
     const map=new Map((remote.log||[]).filter(x=>x&&typeof x.exo==='string').map(x=>[key(x),x]));
     let changed=!sha;
@@ -528,7 +530,7 @@ async function ghSync(retry){
     LOCAL.set('pj_prof',PROF);LOCAL.set('pj_log',merged.slice(-3000));
     LOG=merged.slice().sort((a,b)=>b.ts-a.ts);
     if(changed){
-      const body={message:'journal '+ymd(Date.now()),content:enc(JSON.stringify({updated:new Date().toISOString(),log:merged,prof}))};if(sha)body.sha=sha;
+      const body={message:'journal '+ymd(Date.now()),content:enc(JSON.stringify({updated:new Date().toISOString(),resetAt:rz||undefined,log:merged,prof}))};if(sha)body.sha=sha;
       const p=await fetch(GHURL,{method:'PUT',headers:H,body:JSON.stringify(body)});
       if((p.status===409||p.status===422)&&!retry){ghBusy=false;return ghSync(1)}
       if(p.status===401||p.status===403)throw new Error('auth');
