@@ -509,7 +509,7 @@ let ghBusy=false,ghTimer=null;
 function setGh(t){const e=document.getElementById('ghs');if(e)e.textContent=t}
 function ghSoon(){if(onGH&&ghTok()){clearTimeout(ghTimer);ghTimer=setTimeout(()=>ghSync(0),4000)}}
 async function ghSync(retry){
-  if(!onGH||!ghTok()||ghBusy)return;ghBusy=true;setGh('Synchronisation…');
+  if(!onGH||!ghTok()||ghBusy)return;try{flushInputs()}catch(e){}ghBusy=true;setGh('Synchronisation…');
   try{
     const H={'Authorization':'Bearer '+ghTok(),'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
     let sha=null,remote={log:[],prof:{}};
@@ -594,6 +594,8 @@ $('fb').addEventListener('click',async e=>{
 function f_close(){const s=fbState;s.saving=true;const x=document.getElementById('fbx');if(x)x.textContent='Fermer';const tryClose=()=>{if(fbState!==s)return;const el=document.getElementById('fbn');if(el&&(document.activeElement===el||el.value.trim()!==(s.lastRec&&s.lastRec.note||''))){setTimeout(tryClose,2000);return}fbNext()};setTimeout(tryClose,7000)}
 $('fb').addEventListener('input',e=>{if(e.target.id==='fbn'&&fbState&&fbState.lastRec){clearTimeout(noteT);noteT=setTimeout(saveNote,800)}});
 $('fb').addEventListener('change',e=>{if(e.target.id==='fbn'&&fbState&&fbState.lastRec){clearTimeout(noteT);saveNote()}});
+function flushInputs(){const n=+$('wk').value+1,p=PROF['w'+n]||{};if($('dev').value.trim()!==(p.devoir||'')||$('qst').value.trim()!==(p.question||''))saveProf();if(typeof saveNote==='function'&&fbState&&fbState.lastRec)saveNote()}
+let profT=null;['dev','qst'].forEach(id=>$(id).addEventListener('input',()=>{clearTimeout(profT);profT=setTimeout(saveProf,800)}));
 $('dev').addEventListener('change',saveProf);
 $('ghsave').addEventListener('click',()=>{const v=$('ghk').value.trim();if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)){setGh('Ce n\'est pas une clé GitHub valide. Elle commence par github_pat_.');return}LOCAL.set('pj_gh',v);$('ghk').value='';ghUI();ghSync(0)});
 $('ghnow').addEventListener('click',()=>ghSync(0));
