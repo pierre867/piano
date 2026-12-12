@@ -557,7 +557,9 @@ function askFeedback(b){
   if(fbState&&fbState.b===b){fbState=it}else if(!fbState){fbState=it}else{fbQ=fbQ.filter(x=>x.b!==b);fbQ.push(it)}
   renderFb();
 }
-function fbNext(){fbState=fbQ.shift()||null;renderFb()}
+let noteT=null;
+function saveNote(){const s=fbState,el=document.getElementById('fbn');if(!s||!s.lastRec||!el)return;const v=el.value.trim().slice(0,300);if(v===(s.lastRec.note||''))return;s.lastRec.note=v;putLog(idOf(s.lastRec),s.lastRec);renderJournal();const ok=document.getElementById('fbok');if(ok)ok.textContent='Note ajoutée.'}
+function fbNext(){clearTimeout(noteT);saveNote();fbState=fbQ.shift()||null;renderFb()}
 function renderFb(){
   const f=$('fb');if(!fbState){f.hidden=true;f.innerHTML='';return}
   const S=fbState;f.hidden=false;
@@ -589,8 +591,9 @@ $('fb').addEventListener('click',async e=>{
     f_close();renderJournal();
   }
 });
-function f_close(){const s=fbState;s.saving=true;const tryClose=()=>{if(fbState!==s)return;if(document.activeElement&&document.activeElement.id==='fbn'){setTimeout(tryClose,1500);return}fbNext()};setTimeout(tryClose,2200)}
-$('fb').addEventListener('change',e=>{if(e.target.id!=='fbn'||!fbState||!fbState.lastRec)return;const r=fbState.lastRec,s=fbState;r.note=e.target.value.trim().slice(0,300);putLog(idOf(r),r).then(()=>{$('fbok').textContent='Note ajoutée.';e.target.blur();renderJournal();setTimeout(()=>{if(fbState===s)fbNext()},1200)}).catch(()=>{$('fbok').textContent='Note non enregistrée, réessaie.'})});
+function f_close(){const s=fbState;s.saving=true;const x=document.getElementById('fbx');if(x)x.textContent='Fermer';const tryClose=()=>{if(fbState!==s)return;const el=document.getElementById('fbn');if(el&&(document.activeElement===el||el.value.trim()!==(s.lastRec&&s.lastRec.note||''))){setTimeout(tryClose,2000);return}fbNext()};setTimeout(tryClose,7000)}
+$('fb').addEventListener('input',e=>{if(e.target.id==='fbn'&&fbState&&fbState.lastRec){clearTimeout(noteT);noteT=setTimeout(saveNote,800)}});
+$('fb').addEventListener('change',e=>{if(e.target.id==='fbn'&&fbState&&fbState.lastRec){clearTimeout(noteT);saveNote()}});
 $('dev').addEventListener('change',saveProf);
 $('ghsave').addEventListener('click',()=>{const v=$('ghk').value.trim();if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)){setGh('Ce n\'est pas une clé GitHub valide. Elle commence par github_pat_.');return}LOCAL.set('pj_gh',v);$('ghk').value='';ghUI();ghSync(0)});
 $('ghnow').addEventListener('click',()=>ghSync(0));
